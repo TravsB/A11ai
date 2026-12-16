@@ -4,7 +4,9 @@ import jwt from "jsonwebtoken";
 const JWT_SECRET = process.env.SESSION_SECRET ?? "development-secret";
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
-  throw new Error("SESSION_SECRET must be set in the environment before starting the API server.");
+  throw new Error(
+    "SESSION_SECRET must be set in the environment before starting the API server.",
+  );
 }
 
 const COOKIE_NAME = "a11ai_token";
@@ -22,7 +24,10 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
     return;
   }
   try {
-    const payload = jwt.verify(token, JWT_SECRET as string) as jwt.JwtPayload & {
+    const payload = jwt.verify(
+      token,
+      JWT_SECRET as string,
+    ) as jwt.JwtPayload & {
       id?: string;
       email?: string;
       name?: string;

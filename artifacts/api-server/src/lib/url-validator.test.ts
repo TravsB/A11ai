@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { validateScanUrl } from "./url-validator";
+import { validateScanUrl } from "./url-validator.ts";
 
 describe("URL Validator & SSRF Protection", () => {
   test("allows valid public HTTPS URLs", () => {

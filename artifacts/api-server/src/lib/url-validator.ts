@@ -1,4 +1,5 @@
-import { isIP } from "net";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 
 /**
  * Validates a target URL to ensure it is valid, uses http/https,
@@ -41,7 +42,6 @@ export function validateScanUrl(rawUrl: string): {
   const hostname = url.hostname.toLowerCase();
   const hostForIpCheck = hostname.replace(/^\[|\]$/g, "");
 
-  // Block localhost, local domains
   if (
     hostname === "localhost" ||
     hostname.endsWith(".local") ||
@@ -55,24 +55,92 @@ export function validateScanUrl(rawUrl: string): {
     };
   }
 
-  // Check if hostname is an IP address
   const ipType = isIP(hostForIpCheck);
-  if (ipType !== 0) {
-    if (isPrivateOrLoopbackIP(hostForIpCheck)) {
-      return {
-        valid: false,
-        error: "Access to private or loopback IP addresses is prohibited.",
-      };
-    }
+  if (ipType !== 0 && isPrivateOrLoopbackIP(hostForIpCheck)) {
+    return {
+      valid: false,
+      error: "Access to private or loopback IP addresses is prohibited.",
+    };
   }
 
   return { valid: true, url };
 }
 
-function isPrivateOrLoopbackIP(ip: string): boolean {
+/**
+ * Validates URL syntax/host AND checks DNS-resolved IP addresses against private/loopback ranges.
+ */
+export async function resolveAndValidateScanUrl(rawUrl: string): Promise<{
+  valid: boolean;
+  url?: URL;
+  error?: string;
+}> {
+  const basic = validateScanUrl(rawUrl);
+  if (!basic.valid || !basic.url) {
+    return basic;
+  }
+
+  const hostForIpCheck = basic.url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (isIP(hostForIpCheck) !== 0) {
+    return basic;
+  }
+
+  try {
+    const records = await lookup(hostForIpCheck, { all: true, verbatim: true });
+    for (const record of records) {
+      if (isPrivateOrLoopbackIP(record.address)) {
+        return {
+          valid: false,
+          error: "Access to private or loopback IP addresses is prohibited.",
+        };
+      }
+    }
+  } catch {
+    // Allow fetch to surface clean network/DNS error if resolution fails transiently
+  }
+
+  return basic;
+}
+
+/**
+ * Performs an SSRF-safe fetch by validating the initial URL, resolved DNS IPs,
+ * and every HTTP redirect target manually.
+ */
+export async function safeFetch(
+  rawUrl: string,
+  init: RequestInit = {},
+  maxRedirects = 5,
+): Promise<{ response: Response; finalUrl: URL }> {
+  let currentUrl = rawUrl;
+
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const validated = await resolveAndValidateScanUrl(currentUrl);
+    if (!validated.valid || !validated.url) {
+      throw new Error(validated.error ?? "Invalid or prohibited URL.");
+    }
+
+    const response = await fetch(validated.url.toString(), {
+      ...init,
+      redirect: "manual",
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get("location");
+      if (!location) {
+        return { response, finalUrl: validated.url };
+      }
+      currentUrl = new URL(location, validated.url).toString();
+      continue;
+    }
+
+    return { response, finalUrl: validated.url };
+  }
+
+  throw new Error("Too many redirects while fetching target URL.");
+}
+
+export function isPrivateOrLoopbackIP(ip: string): boolean {
   const normalized = ip.toLowerCase().replace(/^\[|\]$/g, "");
 
-  // IPv4-mapped IPv6 addresses: ::ffff:x.x.x.x or ::ffff:c0a8:101
   if (normalized.startsWith("::ffff:")) {
     const mappedIPv4 = extractMappedIPv4(normalized);
     if (mappedIPv4) {
@@ -80,36 +148,30 @@ function isPrivateOrLoopbackIP(ip: string): boolean {
     }
   }
 
-  // IPv4 check
   if (normalized.includes(".")) {
     const parts = normalized.split(".").map((p) => parseInt(p, 10));
     if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) {
       return true;
     }
 
-    // 127.0.0.0/8 (Loopback)
-    if (parts[0] === 127) return true;
-    // 10.0.0.0/8 (Private)
-    if (parts[0] === 10) return true;
-    // 172.16.0.0/12 (Private)
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
-    // 192.168.0.0/16 (Private)
-    if (parts[0] === 192 && parts[1] === 168) return true;
-    // 169.254.0.0/16 (Link-local / Cloud Metadata)
-    if (parts[0] === 169 && parts[1] === 254) return true;
-    // 0.0.0.0/8
-    if (parts[0] === 0) return true;
+    if (parts[0] === 127) return true; // 127.0.0.0/8 (Loopback)
+    if (parts[0] === 10) return true; // 10.0.0.0/8 (Private)
+    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true; // 100.64.0.0/10 (CGNAT)
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true; // 172.16.0.0/12 (Private)
+    if (parts[0] === 192 && parts[1] === 168) return true; // 192.168.0.0/16 (Private)
+    if (parts[0] === 169 && parts[1] === 254) return true; // 169.254.0.0/16 (Link-local / Cloud Metadata)
+    if (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)) return true; // 198.18.0.0/15
+    if (parts[0] === 0) return true; // 0.0.0.0/8
 
     return false;
   }
 
-  // IPv6 check
   if (
     normalized === "::1" ||
     normalized === "::" ||
-    normalized.startsWith("fe80:") || // link-local
-    normalized.startsWith("fc00:") || // unique local
-    normalized.startsWith("fd00:")
+    normalized.startsWith("fe80:") ||
+    normalized.startsWith("fc00:") ||
+    normalized.startsWith("fd")
   ) {
     return true;
   }

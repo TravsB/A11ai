@@ -1,4 +1,9 @@
-import { Router, type NextFunction, type Request, type Response } from "express";
+import {
+  Router,
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { db, usersTable } from "@workspace/db";
@@ -9,7 +14,9 @@ const SALT_ROUNDS = 10;
 const JWT_SECRET = process.env.SESSION_SECRET ?? "development-secret";
 
 if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
-  throw new Error("SESSION_SECRET must be set in the environment before starting the API server.");
+  throw new Error(
+    "SESSION_SECRET must be set in the environment before starting the API server.",
+  );
 }
 
 const COOKIE_NAME = "a11ai_token";
@@ -38,14 +45,21 @@ function enforceRateLimit(req: Request, res: Response, next: NextFunction) {
   const entry = authAttemptStore.get(key);
 
   if (!entry || now > entry.resetAt) {
-    authAttemptStore.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    authAttemptStore.set(key, {
+      count: 1,
+      resetAt: now + RATE_LIMIT_WINDOW_MS,
+    });
     next();
     return;
   }
 
   entry.count += 1;
   if (entry.count > RATE_LIMIT_MAX_ATTEMPTS) {
-    res.status(429).json({ error: "Too many authentication attempts. Please try again later." });
+    res
+      .status(429)
+      .json({
+        error: "Too many authentication attempts. Please try again later.",
+      });
     return;
   }
 
@@ -61,6 +75,13 @@ function isValidEmail(value: string) {
 }
 
 router.post("/auth/register", enforceRateLimit, async (req, res) => {
+  if (!db) {
+    res.status(503).json({
+      error: "Database is not configured. Set DATABASE_URL to enable accounts.",
+    });
+    return;
+  }
+
   const name = sanitizeString(req.body?.name);
   const email = sanitizeString(req.body?.email).toLowerCase();
   const password = sanitizeString(req.body?.password);
@@ -76,7 +97,9 @@ router.post("/auth/register", enforceRateLimit, async (req, res) => {
   }
 
   if (password.length < 8 || password.length > 128) {
-    res.status(400).json({ error: "Password must be between 8 and 128 characters." });
+    res
+      .status(400)
+      .json({ error: "Password must be between 8 and 128 characters." });
     return;
   }
 
@@ -87,7 +110,9 @@ router.post("/auth/register", enforceRateLimit, async (req, res) => {
     .limit(1);
 
   if (existing.length > 0) {
-    res.status(409).json({ error: "An account with this email already exists." });
+    res
+      .status(409)
+      .json({ error: "An account with this email already exists." });
     return;
   }
 
@@ -95,14 +120,27 @@ router.post("/auth/register", enforceRateLimit, async (req, res) => {
   const [user] = await db
     .insert(usersTable)
     .values({ name, email, passwordHash })
-    .returning({ id: usersTable.id, name: usersTable.name, email: usersTable.email });
+    .returning({
+      id: usersTable.id,
+      name: usersTable.name,
+      email: usersTable.email,
+    });
 
   const token = signToken({ id: user.id, email: user.email, name: user.name });
   res.cookie(COOKIE_NAME, token, COOKIE_OPTS);
-  res.status(201).json({ user: { id: user.id, name: user.name, email: user.email } });
+  res
+    .status(201)
+    .json({ user: { id: user.id, name: user.name, email: user.email } });
 });
 
 router.post("/auth/login", enforceRateLimit, async (req, res) => {
+  if (!db) {
+    res.status(503).json({
+      error: "Database is not configured. Set DATABASE_URL to enable accounts.",
+    });
+    return;
+  }
+
   const email = sanitizeString(req.body?.email).toLowerCase();
   const password = sanitizeString(req.body?.password);
 
@@ -154,7 +192,10 @@ router.get("/auth/me", (req, res) => {
     return;
   }
   try {
-    const payload = jwt.verify(token, JWT_SECRET as string) as jwt.JwtPayload & {
+    const payload = jwt.verify(
+      token,
+      JWT_SECRET as string,
+    ) as jwt.JwtPayload & {
       id?: string;
       email?: string;
       name?: string;

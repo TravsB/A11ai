@@ -7,6 +7,13 @@ const router = Router();
 router.use(requireAuth);
 
 router.get("/preferences", async (req, res) => {
+  if (!db) {
+    res.status(503).json({
+      error: "Database is not configured. Set DATABASE_URL to sync preferences.",
+    });
+    return;
+  }
+
   const userId = (req as AuthenticatedRequest).userId;
 
   const [prefs] = await db
@@ -33,6 +40,13 @@ router.get("/preferences", async (req, res) => {
 });
 
 router.put("/preferences", async (req, res) => {
+  if (!db) {
+    res.status(503).json({
+      error: "Database is not configured. Set DATABASE_URL to sync preferences.",
+    });
+    return;
+  }
+
   const userId = (req as AuthenticatedRequest).userId;
   const body = req.body as {
     visionMode?: string;

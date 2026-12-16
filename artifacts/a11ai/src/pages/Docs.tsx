@@ -126,7 +126,9 @@ engine.on("issue", (e) => console.warn(e.severity, e.message));`}
               >
                 Download for Chrome
               </Button>
-              <Button variant="outline">Get for Firefox</Button>
+              <Button variant="outline" disabled title="Firefox support coming soon">
+                Firefox (Coming soon)
+              </Button>
             </div>
           </section>
         </div>

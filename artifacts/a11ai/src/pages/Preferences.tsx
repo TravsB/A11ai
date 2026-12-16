@@ -105,21 +105,6 @@ export default function Preferences() {
   const { user } = useAuth();
   const { prefs, isLoading, isSaving, updatePrefs } = usePreferences();
 
-  if (!user) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center px-6">
-        <Eye className="h-10 w-10 text-muted-foreground" />
-        <h2 className="text-xl font-semibold text-ink">Sign in to sync preferences</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Your vision settings are saved to your account so they follow you across any device or browser.
-        </p>
-        <Button className="bg-ink text-background hover:bg-ink/90" asChild>
-          <Link to="/sign-in">Sign in</Link>
-        </Button>
-      </div>
-    );
-  }
-
   if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -134,7 +119,7 @@ export default function Preferences() {
       <div className="mb-10">
         <div className="mb-3 flex items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-            Synced to your account
+            {user ? "Synced to your account" : "Saved in this browser"}
           </span>
           {isSaving ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -142,25 +127,41 @@ export default function Preferences() {
             </span>
           ) : (
             <span className="flex items-center gap-1 text-xs text-success">
-              <CheckCircle2 className="h-3 w-3" /> Saved
+              <CheckCircle2 className="h-3 w-3" /> {user ? "Saved" : "Active locally"}
             </span>
           )}
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-ink">Vision preferences</h1>
         <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          These settings are stored in your A11ai account and automatically applied in the Live Studio.
-          Once the extension supports account sync, they'll load on every site you visit too.
+          Adjust color-vision filters, contrast, typography, and link emphasis for this site.
+          {user
+            ? " Your settings are stored in your A11ai account and sync across devices."
+            : " Sign in to sync your profile across devices."}
         </p>
       </div>
 
       {/* Sync badge */}
-      <div className="mb-8 flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-        <Cloud className="h-4 w-4 shrink-0 text-accent" />
-        <p className="text-sm text-muted-foreground">
-          Signed in as <span className="font-medium text-ink">{user.email}</span> —
-          preferences sync instantly across all your devices.
-        </p>
-      </div>
+      {user ? (
+        <div className="mb-8 flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+          <Cloud className="h-4 w-4 shrink-0 text-accent" />
+          <p className="text-sm text-muted-foreground">
+            Signed in as <span className="font-medium text-ink">{user.email}</span> —
+            preferences sync instantly across all your devices.
+          </p>
+        </div>
+      ) : (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Eye className="h-4 w-4 shrink-0 text-accent" />
+            <p className="text-sm text-muted-foreground">
+              Changes apply immediately and are saved locally. Sign in to sync across devices.
+            </p>
+          </div>
+          <Button size="sm" className="bg-ink text-background hover:bg-ink/90" asChild>
+            <Link to="/sign-in">Sign in</Link>
+          </Button>
+        </div>
+      )}
 
       {/* Vision mode */}
       <section className="mb-8">

@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Eye, LogOut, User as UserIcon, Settings, Key, BookOpen, ChevronDown } from "lucide-react";
+import { Eye, LogOut, User as UserIcon, Settings, BookOpen, ChevronDown, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,21 +13,21 @@ import { useAuth } from "@/contexts/AuthContext";
 
 const nav = [
   { to: "/studio", label: "Live Studio" },
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/audit", label: "Site Audit" },
   { to: "/palette", label: "Palette" },
+  { to: "/preferences", label: "Preferences" },
+  { to: "/guide", label: "Extension" },
   { to: "/docs", label: "Developers" },
 ];
 
 const userMenuItems = [
   { to: "/preferences", label: "My Settings", icon: Settings },
-  { to: "/api-keys", label: "API Keys", icon: Key },
   { to: "/guide", label: "Get Started", icon: BookOpen },
 ];
 
 export function SiteHeader() {
   const { user, isLoading, signOut } = useAuth();
   const [location, setLocation] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   function handleSignOut() {
     signOut();
@@ -48,7 +49,7 @@ export function SiteHeader() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
           {nav.map((item) => (
             <Link
               key={item.to}
@@ -108,8 +109,42 @@ export function SiteHeader() {
               </Button>
             </>
           )}
+
+          <button
+            type="button"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((v) => !v)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-ink hover:bg-muted md:hidden"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {mobileOpen && (
+        <nav
+          aria-label="Mobile navigation"
+          className="border-t border-border/70 bg-background px-6 py-3 md:hidden"
+        >
+          <div className="flex flex-col gap-1">
+            {nav.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  location === item.to
+                    ? "bg-muted text-ink font-semibold"
+                    : "text-muted-foreground hover:bg-muted hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

@@ -38,14 +38,14 @@ export default function SignIn() {
           setError(result.error ?? "Sign up failed.");
           return;
         }
-        setLocation("/dashboard");
+        setLocation("/studio");
       } else {
         const result = await signIn(email, password);
         if (!result.success) {
           setError(result.error ?? "Invalid email or password.");
           return;
         }
-        setLocation("/dashboard");
+        setLocation("/studio");
       }
     } catch {
       setError("Something went wrong. Please try again.");

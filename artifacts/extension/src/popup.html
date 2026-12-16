@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VisionAdapt by A11ai</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="brand">
+          <img src="icons/icon48.png" alt="A11ai" width="24" height="24" />
+          <div>
+            <h1>VisionAdapt</h1>
+            <p class="subtitle">by A11ai Platform</p>
+          </div>
+        </div>
+        <label class="switch" aria-label="Enable VisionAdapt">
+          <input id="enabled" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <section class="card">
+        <div class="section-title">Vision Profile</div>
+        <div class="mode-grid" id="mode-grid" role="radiogroup" aria-label="Vision profile">
+          <button type="button" data-mode="none" class="mode-btn">Normal</button>
+          <button type="button" data-mode="protanopia" class="mode-btn">Protanopia</button>
+          <button type="button" data-mode="deuteranopia" class="mode-btn">Deuteranopia</button>
+          <button type="button" data-mode="tritanopia" class="mode-btn">Tritanopia</button>
+          <button type="button" data-mode="achromatopsia" class="mode-btn">Achromatopsia</button>
+          <button type="button" data-mode="low-contrast" class="mode-btn">Low Contrast</button>
+        </div>
+      </section>
+
+      <section class="card sliders">
+        <div class="control">
+          <div class="control-head">
+            <label for="contrastBoost">Contrast</label>
+            <span id="contrast-val">100%</span>
+          </div>
+          <input id="contrastBoost" type="range" min="20" max="150" step="5" value="50" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="fontSize">Font size</label>
+            <span id="font-val">100%</span>
+          </div>
+          <input id="fontSize" type="range" min="90" max="160" step="5" value="100" />
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="lineHeight">Line height</label>
+            <span id="line-val">100%</span>
+          </div>
+          <input id="lineHeight" type="range" min="100" max="200" step="10" value="100" />
+        </div>
+      </section>
+
+      <section class="card toggles">
+        <label class="toggle-row">
+          <span>Readable font</span>
+          <input id="readableFont" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Dyslexia spacing</span>
+          <input id="highReadability" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Highlight links</span>
+          <input id="highlightLinks" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Daltonize color shift</span>
+          <input id="daltonize" type="checkbox" />
+        </label>
+        <label class="toggle-row">
+          <span>Reading guide ruler</span>
+          <input id="readingGuide" type="checkbox" />
+        </label>
+      </section>
+
+      <section class="card sync-card">
+        <div class="section-title">Sync with A11ai Account</div>
+        <div class="sync-row">
+          <input id="serverUrl" type="url" value="http://localhost:5173" aria-label="A11ai server URL" />
+          <button id="syncBtn" type="button" class="btn-secondary">Sync</button>
+        </div>
+        <p id="statusMsg" class="status-msg" aria-live="polite"></p>
+      </section>
+
+      <footer class="footer">
+        <button id="resetBtn" type="button" class="btn-outline">Reset defaults</button>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

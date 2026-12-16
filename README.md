@@ -13,11 +13,10 @@
 ## ✨ Features
 
 - 🔍 **High-Precision WCAG 2.1 Engine**: Scans HTML for 20+ accessibility rule violations (ARIA roles, missing image alt text, label associations, iframe titles, duplicate IDs, table headers, touch target sizes, focus rings, autocomplete attributes).
-- 💡 **Automated Code Fixes (`remediation`)**: Every detected violation generates ready-to-copy HTML code snippets illustrating the exact recommended fix.
-- 🛡️ **SSRF Security Protection**: Built-in URL validation engine preventing Server-Side Request Forgery against loopback addresses, private subnets (`10.x`, `192.168.x`), and cloud metadata APIs.
-- 🕷️ **Site Auditor & Crawler**: Multi-page domain crawling with live Server-Sent Events (SSE) progress streaming.
-- 🎨 **Vision & Contrast Studio**: Interactive visual simulator for testing custom contrast filters, font scaling, dyslexia font overrides, and color blindness modes (Deuteranopia, Protanopia, Tritanopia).
-- 📜 **OpenAPI 3.1 & Type Safety**: End-to-end type safety powered by OpenAPI 3.1 (`lib/api-spec/openapi.yaml`) and Orval React Query code generation.
+- 💡 **Automated Code Fixes (`remediation`)**: Every detected violation generates ready-to-copy HTML code snippets illustrating the recommended fix.
+- 🛡️ **SSRF Security Protection**: Built-in URL, DNS, and redirect validation engine preventing Server-Side Request Forgery against loopback addresses, private subnets (`10.x`, `172.16.x`, `192.168.x`, CGNAT), and cloud metadata APIs.
+- 🎨 **Vision & Contrast Studio**: Interactive visual simulator for testing custom contrast filters, font scaling, dyslexia font overrides, and color blindness modes (Deuteranopia, Protanopia, Tritanopia, Achromatopsia, Low Contrast).
+- 🎯 **Palette Generator & Preferences Sync**: Accessible brand color palette explorer and synced user vision preferences.
 
 ---
 
@@ -91,7 +90,7 @@ pnpm --filter @workspace/a11ai run dev
 Execute the native backend security and scanner unit tests:
 
 ```bash
-node --experimental-strip-types --test artifacts/api-server/src/lib/url-validator.test.ts artifacts/api-server/src/lib/wcag-scanner.test.ts
+pnpm test
 ```
 
 ---
@@ -102,13 +101,10 @@ node --experimental-strip-types --test artifacts/api-server/src/lib/url-validato
 .
 ├── artifacts/
 │   ├── a11ai/                # React Vite Frontend Application
-│   └── api-server/           # Express API Server & WCAG Scanner Engine
+│   ├── api-server/           # Express API Server & WCAG Scanner Engine
+│   └── extension/            # Chrome MV3 Extension Source & ZIP Packager (`pnpm run build:extension`)
 ├── lib/
-│   ├── api-spec/             # OpenAPI 3.1 Spec & Orval Codegen Configuration
-│   ├── api-zod/              # Generated Zod Validation Schemas
-│   ├── api-client-react/     # Generated React Query Hooks
 │   └── db/                   # Drizzle ORM Database Schemas & Client
-├── replit.md                 # Architecture & Operations Guide
 ├── package.json              # Workspace root configuration
 ├── .env.example              # Environment variables template
 └── README.md                 # Project documentation

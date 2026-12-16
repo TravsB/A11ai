@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { scanHtml } from "./wcag-scanner";
+import { scanHtml } from "./wcag-scanner.ts";
 
 describe("WCAG 2.1 Scanner Engine", () => {
   test("detects missing image alt attributes and provides remediation fix", () => {
@@ -74,5 +74,43 @@ describe("WCAG 2.1 Scanner Engine", () => {
     const { score, issues } = scanHtml(html);
     assert.equal(score, 100);
     assert.equal(issues.length, 0);
+  });
+
+  test("detects low inline color contrast and passes accessible contrast", () => {
+    const failing = `<!DOCTYPE html><html lang="en"><head><title>Contrast</title></head><body><a href="#m">Skip</a><p id="m" style="color: #aaaaaa; background-color: #ffffff;">Low contrast</p></body></html>`;
+    const resFail = scanHtml(failing);
+    const contrastIssue = resFail.issues.find((i) => i.id === "color-contrast");
+    assert.ok(contrastIssue, "Expected color-contrast issue");
+    assert.equal(contrastIssue?.category, "visual");
+    assert.match(contrastIssue?.description ?? "", /2\.32:1/);
+
+    const passing = `<!DOCTYPE html><html lang="en"><head><title>Contrast</title></head><body><a href="#m">Skip</a><p id="m" style="color: #111111; background-color: #ffffff;">High contrast</p></body></html>`;
+    const resPass = scanHtml(passing);
+    assert.equal(
+      resPass.issues.some((i) => i.id === "color-contrast"),
+      false,
+    );
+  });
+
+  test("detects viewport zoom-lock, CSS focus outline removal, small font, and justified text", () => {
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Visual Checks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <style>button:focus { outline: none; }</style>
+</head>
+<body>
+  <a href="#main">Skip</a>
+  <main id="main">
+    <p style="font-size: 9px; text-align: justify;">Tiny justified copy</p>
+  </main>
+</body>
+</html>`;
+    const { issues } = scanHtml(html);
+    assert.ok(issues.some((i) => i.id === "viewport-zoom"));
+    assert.ok(issues.some((i) => i.id === "css-focus-outline"));
+    assert.ok(issues.some((i) => i.id === "small-font-size"));
+    assert.ok(issues.some((i) => i.id === "justified-text"));
   });
 });

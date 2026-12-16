@@ -116,15 +116,15 @@ function QuickScanWidget() {
           )}
           {result.teaser && (
             <div className="mt-3 border-t border-border pt-3">
-              <Link to="/sign-up" className="flex items-center justify-between text-xs font-medium text-accent hover:underline">
+              <Link to="/studio" className="flex items-center justify-between text-xs font-medium text-accent hover:underline">
                 {result.teaser} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
           {!result.teaser && (
             <div className="mt-3 border-t border-border pt-3">
-              <Link to="/dashboard" className="flex items-center justify-between text-xs font-medium text-accent hover:underline">
-                Sign up to save & share this report <ArrowRight className="h-3.5 w-3.5" />
+              <Link to="/studio" className="flex items-center justify-between text-xs font-medium text-accent hover:underline">
+                Open Live Studio to preview &amp; adapt <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
@@ -530,12 +530,21 @@ function Pricing() {
                 </li>
               ))}
             </ul>
-            <Button
-              className={`mt-7 w-full ${t.featured ? "bg-background text-ink hover:bg-background/90" : "bg-ink text-background hover:bg-ink/90"}`}
-              onClick={t.name === "Starter" ? download : undefined}
-            >
-              {t.cta}
-            </Button>
+            {t.name === "Starter" ? (
+              <Button
+                className="mt-7 w-full bg-ink text-background hover:bg-ink/90"
+                onClick={download}
+              >
+                {t.cta}
+              </Button>
+            ) : (
+              <Button
+                className={`mt-7 w-full ${t.featured ? "bg-background text-ink hover:bg-background/90" : "bg-ink text-background hover:bg-ink/90"}`}
+                asChild
+              >
+                <Link to={t.name === "Team" ? "/studio" : "/docs"}>{t.cta}</Link>
+              </Button>
+            )}
           </div>
         ))}
       </div>

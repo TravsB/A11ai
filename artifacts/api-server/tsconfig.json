@@ -3,6 +3,8 @@
   "compilerOptions": {
     "incremental": true,
     "tsBuildInfoFile": ".tsbuildinfo",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "outDir": "dist",
     "rootDir": "src",
     "types": ["node"]
@@ -11,9 +13,6 @@
   "references": [
     {
       "path": "../../lib/db"
-    },
-    {
-      "path": "../../lib/api-zod"
     }
   ]
 }

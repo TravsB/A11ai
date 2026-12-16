@@ -129,9 +129,9 @@
   }
 }
 
-.vision-protanopia { filter: url(#vision-protanopia); }
-.vision-deuteranopia { filter: url(#vision-deuteranopia); }
-.vision-tritanopia { filter: url(#vision-tritanopia); }
+.vision-protanopia { filter: url(#a11ai-filter-protanopia); }
+.vision-deuteranopia { filter: url(#a11ai-filter-deuteranopia); }
+.vision-tritanopia { filter: url(#a11ai-filter-tritanopia); }
 .vision-achromatopsia { filter: grayscale(1) contrast(1.05); }
 .vision-low-contrast { filter: contrast(0.55) brightness(1.08); }
 

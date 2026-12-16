@@ -6,8 +6,10 @@
     "preinstall": "node -e \"try{require('fs').rmSync('package-lock.json',{force:true});require('fs').rmSync('yarn.lock',{force:true});const ua=process.env.npm_config_user_agent||''; if(!ua.startsWith('pnpm/')){console.error('Use pnpm instead'); process.exit(1);} }catch(e){console.error(e);}\"",
 
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "build:extension": "pnpm --filter @workspace/extension run build",
     "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --if-present run typecheck",
+    "test": "node --experimental-strip-types --test artifacts/api-server/src/lib/url-validator.test.ts artifacts/api-server/src/lib/wcag-scanner.test.ts",
     "setup-pnpm": "node -e \"try{require('child_process').execSync('corepack enable && corepack prepare pnpm@latest --activate',{stdio:'inherit'})}catch(e){console.error('corepack not available — run `npm i -g pnpm` or use your OS package manager', e)}\""
   },
   "private": true,
