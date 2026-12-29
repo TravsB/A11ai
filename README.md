@@ -1,22 +1,36 @@
 ﻿# A11ai — AI-Assisted Accessibility Audit & Remediation Platform
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-green.svg)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-green.svg)](https://nodejs.org/)
 [![Express](https://img.shields.io/badge/Express-5.0-lightgrey.svg)](https://expressjs.com/)
-[![React](https://img.shields.io/badge/React-18-cyan.svg)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19-cyan.svg)](https://react.dev/)
 [![WCAG](https://img.shields.io/badge/WCAG-2.1%20A%2FAA-purple.svg)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 
-**A11ai** is a full-stack, enterprise-ready web accessibility platform built for automated WCAG 2.1 A/AA auditing, real-time single-page scanning, multi-page site crawling, and automated code remediation snippet generation.
+**A11ai** is a web accessibility workspace with an on-demand WCAG page scanner, a live visual adaptation studio, account-backed preferences, and a companion Chrome extension.
 
 ---
 
 ## ✨ Features
 
-- 🔍 **High-Precision WCAG 2.1 Engine**: Scans HTML for 20+ accessibility rule violations (ARIA roles, missing image alt text, label associations, iframe titles, duplicate IDs, table headers, touch target sizes, focus rings, autocomplete attributes).
-- 💡 **Automated Code Fixes (`remediation`)**: Every detected violation generates ready-to-copy HTML code snippets illustrating the recommended fix.
-- 🛡️ **SSRF Security Protection**: Built-in URL, DNS, and redirect validation engine preventing Server-Side Request Forgery against loopback addresses, private subnets (`10.x`, `172.16.x`, `192.168.x`, CGNAT), and cloud metadata APIs.
-- 🎨 **Vision & Contrast Studio**: Interactive visual simulator for testing custom contrast filters, font scaling, dyslexia font overrides, and color blindness modes (Deuteranopia, Protanopia, Tritanopia, Achromatopsia, Low Contrast).
-- 🎯 **Palette Generator & Preferences Sync**: Accessible brand color palette explorer and synced user vision preferences.
+- 🔍 **On-demand WCAG scanner**: Scans a submitted public webpage for checks including image text alternatives, page titles, language, form labels, ARIA roles, contrast, keyboard focus, headings, tables, and target size. Results include severity, WCAG references, and remediation guidance where available.
+- 🛡️ **Guarded public-page fetching**: The API validates URLs, DNS results, and redirects to block loopback, private-network, and metadata destinations before fetching pages for scans or the Studio preview.
+- 🎨 **Live Studio**: Preview public webpages and apply vision modes, contrast, font scaling, line-height, link emphasis, dyslexia-friendly typography, daltonization, and a reading guide.
+- 🎯 **Palette and preferences**: Explore accessible color combinations and save vision preferences locally; sign-in and cross-device preference sync require PostgreSQL.
+- 🧩 **Chrome extension**: Build the Manifest V3 extension for per-tab visual adaptations. Firefox support is not included.
+
+### API overview
+
+The API is mounted under `/api`:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/healthz` | Liveness check for local development and uptime monitoring |
+| `POST /api/public/scan-preview` | Scan a public page; send JSON such as `{"url":"https://example.com"}` |
+| `GET /api/public/proxy?url=...` | Load a validated public page in the Live Studio preview |
+| `/api/auth/*` | Register, sign in/out, and check the current account session |
+| `/api/preferences` | Read or update the signed-in user's saved vision preferences |
+
+Account and preference routes need a configured PostgreSQL database; the public scan, proxy preview, and health check do not.
 
 ---
 
@@ -24,74 +38,78 @@
 
 ### Prerequisites
 
-- [Node.js 22+](https://nodejs.org/)
+- [Node.js 22.12+](https://nodejs.org/) (required by the repository's Vite version and optional `.env` loading)
 - [pnpm 9+](https://pnpm.io/)
-- PostgreSQL database instance (optional for local preview if you only want the UI and API shell to start)
+- PostgreSQL only if you want account registration/sign-in and server-synced preferences
 
 ### 1. Clone & Install
 
 ```bash
 git clone https://github.com/TravsB/A11ai.git
 cd A11ai
-pnpm install
+corepack enable
+corepack prepare pnpm@9.15.0 --activate
+pnpm install --frozen-lockfile
 ```
 
-### 2. Configure Environment
+### 2. Configure environment and database (optional)
 
-Copy `.env.example` to `.env` and set your credentials:
+Copy `.env.example` to `.env` (`Copy-Item .env.example .env` in PowerShell, or `cp .env.example .env` in macOS/Linux), then edit it as needed. The API reads the repository-root `.env` automatically when it starts.
+
+The frontend, public scan, and preview can run without PostgreSQL. To enable account registration/sign-in and preference sync, uncomment and set `DATABASE_URL` in `.env` to a running PostgreSQL database. Apply the current schema to a new database once:
 
 ```bash
-copy .env.example .env
+pnpm --filter @workspace/db run push
 ```
 
-Example `.env` values:
+Before production deployment, replace the example `SESSION_SECRET` with a long random value. The template leaves `DATABASE_URL` unset by default, so the app is ready to preview without PostgreSQL; account and synced-preference endpoints will report that the database is unavailable until configured.
 
-```env
-PORT=5000
-NODE_ENV=development
-BASE_PATH=/
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/a11ai
-SESSION_SECRET=change-me-to-a-long-random-secret
-VITE_PORT=5173
+### 3. Start the web app and API
+
+From the repository root, start the API and frontend together:
+
+```bash
+pnpm -r --if-present run dev
 ```
 
-If you only want to preview the app locally without a full database setup, the project includes safe defaults so the frontend and backend can still start.
-
-### 3. Preview the Web App
-
-The simplest local preview command is the workspace dev runner from the repo root:
-
-```powershell
-pnpm -r --if-present dev
-```
-
-This starts the API server and all Vite apps in the monorepo in development mode. Once the dev servers are running, open:
+Open the frontend and Studio at:
 
 - Frontend: http://localhost:5173
 - Live Studio: http://localhost:5173/studio
-- API health check: http://localhost:5000/healthz
+- API health check: http://localhost:5000/api/healthz
 
-If you prefer to run each app manually, you can still do it in separate terminals:
+The health endpoint is mounted under `/api`; use `/api/healthz` for local checks and uptime monitors. To start packages separately in different terminals:
 
-```powershell
-$env:PORT = "5000"
-$env:NODE_ENV = "development"
+```bash
 pnpm --filter @workspace/api-server run dev
 ```
 
-```powershell
-$env:PORT = "5173"
-$env:BASE_PATH = "/"
+```bash
 pnpm --filter @workspace/a11ai run dev
 ```
 
-### 4. Run Unit Tests
+### 4. Verify, build, and package
 
-Execute the native backend security and scanner unit tests:
+Run the API URL-security and WCAG scanner tests:
 
 ```bash
 pnpm test
 ```
+
+Check TypeScript and build the frontend, API, and extension package:
+
+```bash
+pnpm run typecheck
+pnpm run build
+```
+
+To package only the Chrome extension:
+
+```bash
+pnpm run build:extension
+```
+
+The generated archive is `artifacts/a11ai/public/visionadapt-extension.zip`. In Chrome, open `chrome://extensions`, enable Developer mode, select **Load unpacked**, and choose `artifacts/extension/src` for a local development install.
 
 ---
 
@@ -107,7 +125,7 @@ pnpm test
 │   └── db/                   # Drizzle ORM Database Schemas & Client
 ├── package.json              # Workspace root configuration
 ├── .env.example              # Environment variables template
-└── README.md                 # Project documentation
+└── README.md                 # Setup, local development, and verification guide
 ```
 
 ---
